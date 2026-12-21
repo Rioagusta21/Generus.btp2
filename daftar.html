@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pendaftaran Generus</title>
+<style>
+:root{--g:#0f8a4a;--m:#6b7b73;--b:#e3eae6}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(160deg,#0a6b3a,#0f8a4a);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;color:#1c2b24;font-size:14px}
+.c{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:420px}
+#lo{text-align:center;font-size:34px}#lo img{width:64px;height:64px;object-fit:contain}
+h2{text-align:center;margin:6px 0 2px}p.s{text-align:center;color:var(--m);margin:0 0 16px}
+label{display:block;font-size:12px;color:var(--m);font-weight:600;margin-bottom:4px}
+.f{margin-bottom:12px}
+input,select{width:100%;font:inherit;border:1px solid var(--b);border-radius:10px;padding:10px 12px;background:#fff}
+input:focus,select:focus{outline:2px solid var(--g)}
+button{width:100%;font:inherit;background:var(--g);color:#fff;border:0;border-radius:10px;padding:11px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6}
+#m{text-align:center;margin:10px 0 0;color:#b42318}
+.hp{position:absolute;left:-9999px}
+.ok{text-align:center;padding:10px 0}.ok b{font-size:40px;display:block}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-icon.png"><meta name="theme-color" content="#04122b"></head><body>
+<div class="c" id="c">
+<div id="lo"><img src="icon-192.png" alt="Logo KMM" style="width:80px;height:80px"></div><h2 id="t">Pendaftaran Generus</h2><p class="s" id="o">Isi data dirimu dengan benar</p>
+<form id="f" autocomplete="off">
+<div class="f"><label>Nama lengkap *</label><input id="n" required maxlength="80"></div>
+<div class="f"><label>Jenis kelamin *</label><select id="k" required><option value="">- Pilih -</option><option>Laki-laki</option><option>Perempuan</option></select></div>
+<div class="f"><label>Tempat lahir *</label><input id="p" required maxlength="60"></div>
+<div class="f"><label>Tanggal lahir *</label><input id="d" type="date" required></div>
+<div class="f"><label>Nomor WhatsApp *</label><input id="w" inputmode="tel" required placeholder="08xxxxxxxxxx"></div>
+<div class="f"><label>Alamat / domisili</label><input id="a" maxlength="150"></div>
+<div class="f"><label>Email *</label><input id="eml" type="email" required maxlength="100" placeholder="nama@gmail.com"></div>
+<div class="f"><label>Tempat sambung *</label><select id="sm" required><option value="">- Pilih -</option><option value="jenjang">Ikut jenjang usia</option><option value="kelompok">Ikut kelompok</option></select></div>
+<div class="f" id="gf" style="display:none"><label>Kelompok *</label><select id="g"></select></div>
+<input class="hp" id="hp" tabindex="-1" aria-hidden="true">
+<button id="b">Kirim pendaftaran</button>
+<p id="m"></p>
+</form></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,doc,getDoc,collection,addDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAfbVMeScWLcZlLhaTkIqkScbIQY6L3by0",authDomain:"generus-edcfb.firebaseapp.com",projectId:"generus-edcfb",storageBucket:"generus-edcfb.firebasestorage.app",messagingSenderId:"789245437766",appId:"1:789245437766:web:50c268e321ba158d26a747"});
+const fs=getFirestore(app),$=s=>document.querySelector(s);
+let G=[];
+try{const i=(await getDoc(doc(fs,'pub','info'))).data()||{};
+if(i.app){$('#t').textContent='Pendaftaran '+i.app;document.title='Pendaftaran '+i.app}
+if(i.org)$('#o').textContent=[i.org,i.area].filter(Boolean).join(' • ');
+if(i.logo)$('#lo').innerHTML='<img src="'+i.logo+'" alt="">';
+G=i.groups||[]}catch(e){}
+if(G.length){$('#gf').style.display='block';$('#g').innerHTML='<option value="">- Pilih kelompok -</option>'+G.map(x=>'<option></option>').join('');[...$('#g').options].slice(1).forEach((o,k)=>{o.value=o.textContent=G[k]})}
+const msg=t=>$('#m').textContent=t;
+$('#f').onsubmit=async e=>{e.preventDefault();msg('');
+const v=i=>$('#'+i).value.trim(),name=v('n'),pob=v('p'),dob=v('d'),wa=v('w'),group=G.length?v('g'):'',gender=v('k'),addr=v('a');
+const done=()=>{$('#c').innerHTML='<div class="ok"><b>✅</b><h2>Terima kasih!</h2><p class="s">Pendaftaranmu sudah terkirim. Tunggu konfirmasi pengurus, kartu QR akan dikirim lewat WhatsApp.</p></div>'};
+if($('#hp').value)return done();
+if(name.length<2)return msg('Nama terlalu pendek.');
+if(!gender)return msg('Pilih jenis kelamin.');
+if(!dob||dob>new Date().toISOString().slice(0,10)||dob<'1940-01-01')return msg('Tanggal lahir tidak valid.');
+if(!/^[0-9+\-\s]{8,16}$/.test(wa))return msg('Nomor WhatsApp tidak valid.');
+const email=$('#eml').value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return msg('Isi email dengan benar.');
+const sambung=v('sm');if(!sambung)return msg('Pilih tempat sambung.');
+if(sambung==='kelompok'&&!group)return msg('Kelompok belum tersedia. Hubungi pengurus.');
+if(G.length&&!group)return msg('Pilih kelompok.');
+try{if(Date.now()-(+localStorage.getItem('dft')||0)<30000)return msg('Tunggu sebentar sebelum mengirim lagi.')}catch(x){}
+$('#b').disabled=true;
+try{await addDoc(collection(fs,'pendaftar'),{name,gender,pob,dob,wa,addr,group,sambung,email,status:'menunggu',ts:Date.now()});try{localStorage.setItem('dft',Date.now())}catch(x){}done()}
+catch(x){$('#b').disabled=false;msg('Gagal mengirim. Periksa koneksi lalu coba lagi.')}};
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
